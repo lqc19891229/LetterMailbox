@@ -72,7 +72,7 @@ func send(npc: String, text: String, ai: LetterAI) -> Dictionary:
 	var body := ai.reply(npc, analysis, memory)
 	ai.brain.receive(npc, memory, analysis, now())
 	memory.count = int(memory.count) + 1
-	for topic in analysis.topics:
+	for topic in analysis.get("explicit_topics", analysis.topics):
 		memory.interests[topic] = int(memory.interests.get(topic, 0)) + 1
 	var preferences: Dictionary = memory.get("preferences", {})
 	preferences.merge(analysis.preferences, true)

@@ -101,4 +101,22 @@ func _initialize() -> void:
 	var custom = AI.new().analyzer.semantics
 	custom.build({"emotions":{"甲":["春风吹过"],"乙":["春风吹过"]}})
 	check(custom.classify("春风吹过", "emotions").is_empty(), "ambiguous match rejection")
+	check(ai.analyzer.neural.ready, "neural model loaded")
+	check(ai.analyzer.neural.classify(semantic.features("心里七上八下"), "emotions").get("label", "") == "焦虑", "neural known sample")
+	check(ai.analyzer.neural.classify(semantic.features("甲乙丙丁戊己庚辛"), "topics").is_empty(), "neural OOV rejection")
+	check(ai.analyzer.neural.classify({}, "emotions").is_empty(), "neural empty rejection")
+	check(ai.analyze("我不再心里七上八下").emotions.is_empty(), "hybrid neural negation protection")
+	var bad_model = AI.new().analyzer.neural
+	check(not bad_model.load_model({"version":1}) and not bad_model.ready, "invalid model fallback")
+	var mixed := ai.analyze("我很累，但是心里乐开了花。")
+	check(mixed.emotions.has("疲惫") and mixed.emotions.has("快乐"), "clause-level mixed emotions")
+	mixed = ai.analyze("我不开心，心里七上八下。")
+	check(mixed.emotions.has("低落") and mixed.emotions.has("焦虑") and not mixed.emotions.has("快乐"), "negation scoped to clause")
+	mixed = ai.analyze("我喜欢猫，浪花拍打礁石。")
+	check(mixed.topics.has("海洋") and mixed.explicit_topics.has("猫") and not mixed.explicit_topics.has("海洋"), "explicit versus inferred topic")
+	var mixed_memory: Dictionary = {}
+	ai.context.remember(mixed_memory, mixed, 100)
+	check(mixed_memory.recent_turns[0].explicit_topics == ["猫"], "only explicit topics in context")
+	check(ai.analyzer.analyze("心里七上八下", "rules").emotions.is_empty(), "rules baseline")
+	check(ai.analyzer.analyze("心里七上八下", "retrieval").emotions.has("焦虑"), "retrieval baseline")
 	quit(1 if failures else 0)

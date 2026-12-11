@@ -29,7 +29,7 @@ func resolve(analysis: Dictionary, text: String, memory: Dictionary, timestamp: 
 
 func remember(memory: Dictionary, analysis: Dictionary, timestamp: int) -> void:
 	var history: Array = memory.get("recent_turns", [])
-	history.append({"time": timestamp, "explicit_topics": ([] if analysis.get("semantic_matches", {}).has("topics") else analysis.get("topics", []).duplicate()), "emotions": analysis.get("emotions", []).duplicate(), "intents": analysis.get("intents", []).duplicate()})
+	history.append({"time": timestamp, "explicit_topics": analysis.get("explicit_topics", analysis.get("topics", []) if not analysis.get("semantic_matches", {}).has("topics") else []).duplicate(), "emotions": analysis.get("emotions", []).duplicate(), "intents": analysis.get("intents", []).duplicate()})
 	while history.size() > MAX_TURNS:
 		history.pop_front()
 	memory["recent_turns"] = history
