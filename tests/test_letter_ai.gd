@@ -28,4 +28,15 @@ func _initialize() -> void:
 	check(a.intents.has("询问") and a.intents.has("感谢") and a.intents.has("问候"), "multiple intents")
 	for npc in AI.PEOPLE:
 		check(not ai.reply(npc, a, {}).is_empty(), "reply: " + npc)
+	var memory: Dictionary = {}
+	ai.context.remember(memory, ai.analyze("我养了一只猫。"), 100)
+	a = ai.analyze_with_context("它今天生病了。", memory, 200)
+	check(a.context_topics.has("猫") and a.preferences.is_empty(), "context without preference inference")
+	check(ai.reply("威廉", a, memory).contains("上次提到的猫"), "context reaches reply")
+	check(ai.analyze_with_context("它今天生病了。", {}, 200).context_topics.is_empty(), "no cross-NPC memory")
+	check(ai.analyze_with_context("它今天生病了。", memory, 700000).context_topics.is_empty(), "expired context")
+	check(ai.analyze_with_context("它让我想去旅行。", memory, 200).context_topics.is_empty(), "explicit topic wins")
+	for i in range(10):
+		ai.context.remember(memory, ai.analyze("你好"), 300 + i)
+	check(memory.recent_turns.size() == 5, "bounded memory")
 	quit(1 if failures else 0)

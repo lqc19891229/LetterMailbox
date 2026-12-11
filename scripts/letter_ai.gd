@@ -10,16 +10,27 @@ const PEOPLE = {
 
 const Analyzer = preload("res://scripts/letter_analyzer.gd")
 var analyzer := Analyzer.new()
+const Context = preload("res://scripts/letter_context.gd")
+var context := Context.new()
 
 func analyze(text: String) -> Dictionary:
 	return analyzer.analyze(text)
+
+func analyze_with_context(text: String, memory: Dictionary, timestamp: int) -> Dictionary:
+	return context.resolve(analyze(text), text, memory, timestamp)
 
 func reply(npc: String, analysis: Dictionary, memory: Dictionary) -> String:
 	var p: Dictionary = PEOPLE[npc]
 	var greetings := {"平静":"很高兴收到你的信。", "低落":"谢谢你愿意和我分享这些。", "疲惫":"听起来最近很辛苦，希望你能休息一下。", "孤独":"谢谢你写信告诉我此刻的感受。", "快乐":"读到你的好消息，我也很高兴。", "期待":"希望你期待的事情顺利。", "焦虑":"希望事情能够慢慢理顺。"}
 	var lines: Array[String] = ["远方的朋友：", greetings.get(analysis.emotion, "谢谢你分享最近的生活。")]
 	var responses := 0
-	for topic in analysis.topics:
+	var active_topics: Array = analysis.topics.duplicate()
+	for topic in analysis.get("context_topics", []):
+		if not active_topics.has(topic):
+			active_topics.append(topic)
+	if not analysis.get("context_topics", []).is_empty():
+		lines.append("你说的是上次提到的猫吗？希望它一切安好。")
+	for topic in active_topics:
 		if p.topic.has(topic):
 			lines.append(p.topic[topic])
 			responses += 1
@@ -27,7 +38,7 @@ func reply(npc: String, analysis: Dictionary, memory: Dictionary) -> String:
 				break
 	var interests: Dictionary = memory.get("preferences", {})
 	for topic in interests:
-		if int(interests[topic]) > 0 and not analysis.topics.has(topic) and p.topic.has(topic):
+		if int(interests[topic]) > 0 and not active_topics.has(topic) and p.topic.has(topic):
 			lines.append("记得你之前说过喜欢%s。%s" % [topic, p.topic[topic]])
 			break
 	lines.append(p.daily.pick_random())
