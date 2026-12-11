@@ -101,4 +101,11 @@ func _initialize() -> void:
 	var custom = AI.new().analyzer.semantics
 	custom.build({"emotions":{"甲":["春风吹过"],"乙":["春风吹过"]}})
 	check(custom.classify("春风吹过", "emotions").is_empty(), "ambiguous match rejection")
+	check(ai.analyzer.neural.ready, "neural model loaded")
+	check(ai.analyzer.neural.classify(semantic.features("心里七上八下"), "emotions").get("label", "") == "焦虑", "neural known sample")
+	check(ai.analyzer.neural.classify(semantic.features("甲乙丙丁戊己庚辛"), "topics").is_empty(), "neural OOV rejection")
+	check(ai.analyzer.neural.classify({}, "emotions").is_empty(), "neural empty rejection")
+	check(ai.analyze("我不再心里七上八下").emotions.is_empty(), "hybrid neural negation protection")
+	var bad_model = AI.new().analyzer.neural
+	check(not bad_model.load_model({"version":1}) and not bad_model.ready, "invalid model fallback")
 	quit(1 if failures else 0)

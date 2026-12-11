@@ -4,6 +4,8 @@ extends RefCounted
 var lexicon: Dictionary = {}
 const Semantics = preload("res://scripts/letter_semantics.gd")
 var semantics := Semantics.new()
+const Neural = preload("res://scripts/letter_neural.gd")
+var neural := Neural.new()
 
 func _init() -> void:
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/language.json"))
@@ -77,6 +79,8 @@ func analyze(text: String) -> Dictionary:
 		if not tags.is_empty() or (has_negation and category != "topics"):
 			continue
 		var match_result := semantics.classify(text, category)
+		if match_result.is_empty():
+			match_result = neural.classify(semantics.features(text), category)
 		if not match_result.is_empty() and lexicon.get(category, {}).has(match_result.label):
 			tags.append(str(match_result.label))
 			inferred[category] = match_result
