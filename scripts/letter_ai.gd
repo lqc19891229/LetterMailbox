@@ -1,0 +1,58 @@
+class_name LetterAI
+extends RefCounted
+
+const TOPICS = {"海洋": ["海边", "大海", "海洋", "灯塔"], "旅行": ["旅行", "旅游", "远方"], "工作": ["工作", "上班", "加班", "项目"], "猫": ["猫", "小猫"], "森林": ["森林", "植物", "树木"], "游戏": ["游戏", "开发"]}
+const PEOPLE = {
+	"威廉": {"role":"灯塔管理员", "daily":["今天我擦亮了灯塔的玻璃。", "傍晚有一艘小船经过海湾。", "海风带来了一点雨水的气息。"], "topic":{"海洋":"海湾的日落值得一看。", "旅行":"港口每天都有驶向远方的船。", "猫":"灯塔附近也有一只橘猫。", "工作":"维护灯塔也需要耐心，一件一件做就好。"}},
+	"艾琳": {"role":"旅行者", "daily":["今天我走进了一座陌生的小镇。", "旅店老板送了我一杯热茶。", "我在车站买了一张旧明信片。"], "topic":{"旅行":"我喜欢旅途中那些计划之外的小发现。", "海洋":"下一站或许就是海岸。", "猫":"旅店门口有一只爱晒太阳的猫。", "游戏":"我在旅途中也喜欢玩一些小游戏。"}},
+	"莉莉丝": {"role":"森林园丁", "daily":["今天森林里长出了新的蘑菇。", "我采了薄荷，准备泡茶。", "雨后的小径散发着泥土的香气。"], "topic":{"森林":"森林里的植物各有自己的生长节奏。", "猫":"花园里常有小动物来访。", "工作":"花园的工作有时也很繁琐。", "海洋":"森林深处的小河最终会流向大海。"}}
+}
+
+func analyze(text: String) -> Dictionary:
+	var topics: Array[String] = []
+	for topic in TOPICS:
+		for word in TOPICS[topic]:
+			if text.contains(word):
+				topics.append(topic)
+				break
+	var emotion := "平静"
+	if _has(text, ["不开心", "难过", "伤心", "失落"]):
+		emotion = "低落"
+	elif _has(text, ["很累", "疲惫", "加班", "辛苦"]):
+		emotion = "疲惫"
+	elif _has(text, ["孤独", "寂寞", "没人陪"]):
+		emotion = "孤独"
+	elif _has(text, ["开心", "高兴", "快乐"]):
+		emotion = "快乐"
+	var intent := "分享"
+	if _has(text, ["?", "？", "为什么", "怎么样", "知道吗"]):
+		intent = "询问"
+	elif _has(text, ["希望", "想去", "想要"]):
+		intent = "愿望"
+	return {"topics":topics, "emotion":emotion, "intent":intent}
+
+func _has(text: String, words: Array) -> bool:
+	for word in words:
+		if text.contains(word):
+			return true
+	return false
+
+func reply(npc: String, analysis: Dictionary, memory: Dictionary) -> String:
+	var p: Dictionary = PEOPLE[npc]
+	var greetings := {"平静":"很高兴收到你的信。", "低落":"谢谢你愿意和我分享这些。", "疲惫":"听起来最近很辛苦，希望你能休息一下。", "孤独":"谢谢你写信告诉我此刻的感受。", "快乐":"读到你的好消息，我也很高兴。"}
+	var lines: Array[String] = ["远方的朋友：", greetings[analysis.emotion]]
+	for topic in analysis.topics:
+		if p.topic.has(topic):
+			lines.append(p.topic[topic])
+			break
+	var interests: Dictionary = memory.get("interests", {})
+	for topic in interests:
+		if int(interests[topic]) > 0 and not analysis.topics.has(topic) and p.topic.has(topic):
+			lines.append("记得你之前提到过%s。%s" % [topic, p.topic[topic]])
+			break
+	lines.append(p.daily.pick_random())
+	lines.append("期待你的下一封信。\n—— " + npc)
+	return "\n\n".join(lines)
+
+func daily(npc: String) -> String:
+	return "远方的朋友：\n\n%s\n\n希望你今天过得顺利。\n—— %s" % [PEOPLE[npc].daily.pick_random(), npc]
