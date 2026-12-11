@@ -39,4 +39,19 @@ func _initialize() -> void:
 	for i in range(10):
 		ai.context.remember(memory, ai.analyze("你好"), 300 + i)
 	check(memory.recent_turns.size() == 5, "bounded memory")
+	var fragments: Dictionary = {}
+	var first := ai.generator.choose(["甲", "乙"], fragments, "")
+	var second := ai.generator.choose(["甲", "乙"], fragments, "")
+	var third := ai.generator.choose(["甲", "乙"], fragments, "")
+	check(first != second and first == third, "fragment rotation and exhaustion")
+	check(ai.generator.choose([], fragments, "备用") == "备用", "empty template fallback")
+	for i in range(30):
+		ai.generator.choose([str(i)], fragments, "")
+	check(fragments.recent_fragments.size() == 16, "fragment history bounded")
+	var other: Dictionary = {}
+	ai.generator.choose(["独立"], other, "")
+	check(not fragments.recent_fragments.has("独立"), "independent fragment history")
+	var daily_memory: Dictionary = {}
+	check(ai.daily("威廉", daily_memory) != ai.daily("威廉", daily_memory), "daily letter variety")
+	check(not ai.reply("威廉", ai.analyze("我不喜欢猫。"), {"preferences":{"猫":1}}).contains("记得你之前说过喜欢猫"), "preference correction")
 	quit(1 if failures else 0)

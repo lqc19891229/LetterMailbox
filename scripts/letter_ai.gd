@@ -12,6 +12,8 @@ const Analyzer = preload("res://scripts/letter_analyzer.gd")
 var analyzer := Analyzer.new()
 const Context = preload("res://scripts/letter_context.gd")
 var context := Context.new()
+const Generator = preload("res://scripts/letter_generator.gd")
+var generator := Generator.new()
 
 func analyze(text: String) -> Dictionary:
 	return analyzer.analyze(text)
@@ -22,7 +24,7 @@ func analyze_with_context(text: String, memory: Dictionary, timestamp: int) -> D
 func reply(npc: String, analysis: Dictionary, memory: Dictionary) -> String:
 	var p: Dictionary = PEOPLE[npc]
 	var greetings := {"平静":"很高兴收到你的信。", "低落":"谢谢你愿意和我分享这些。", "疲惫":"听起来最近很辛苦，希望你能休息一下。", "孤独":"谢谢你写信告诉我此刻的感受。", "快乐":"读到你的好消息，我也很高兴。", "期待":"希望你期待的事情顺利。", "焦虑":"希望事情能够慢慢理顺。"}
-	var lines: Array[String] = ["远方的朋友：", greetings.get(analysis.emotion, "谢谢你分享最近的生活。")]
+	var lines: Array[String] = [generator.persona("opening", npc, memory, "远方的朋友："), generator.tagged("emotion", analysis.emotion, memory, greetings.get(analysis.emotion, "谢谢你分享最近的生活。"))]
 	var responses := 0
 	var active_topics: Array = analysis.topics.duplicate()
 	for topic in analysis.get("context_topics", []):
@@ -32,18 +34,24 @@ func reply(npc: String, analysis: Dictionary, memory: Dictionary) -> String:
 		lines.append("你说的是上次提到的猫吗？希望它一切安好。")
 	for topic in active_topics:
 		if p.topic.has(topic):
-			lines.append(p.topic[topic])
+			lines.append(generator.topic(npc, topic, memory, p.topic[topic]))
 			responses += 1
 			if responses >= 2:
 				break
-	var interests: Dictionary = memory.get("preferences", {})
+	var interests: Dictionary = memory.get("preferences", {}).duplicate()
+	interests.merge(analysis.get("preferences", {}), true)
 	for topic in interests:
 		if int(interests[topic]) > 0 and not active_topics.has(topic) and p.topic.has(topic):
-			lines.append("记得你之前说过喜欢%s。%s" % [topic, p.topic[topic]])
+			lines.append("记得你之前说过喜欢%s。%s" % [topic, generator.topic(npc, topic, memory, p.topic[topic])])
 			break
-	lines.append(p.daily.pick_random())
-	lines.append("期待你的下一封信。\n—— " + npc)
+	if analysis.emotion == "平静" and analysis.intent in ["感谢", "问候", "询问", "愿望"]:
+		var response := generator.tagged("intent", analysis.intent, memory, "")
+		if not response.is_empty():
+			lines.append(response)
+	lines.append(generator.choose(p.daily, memory, "今天一切如常。"))
+	lines.append(generator.persona("closing", npc, memory, "期待你的下一封信。") + "\n—— " + npc)
 	return "\n\n".join(lines)
 
-func daily(npc: String) -> String:
-	return "远方的朋友：\n\n%s\n\n希望你今天过得顺利。\n—— %s" % [PEOPLE[npc].daily.pick_random(), npc]
+func daily(npc: String, memory: Dictionary = {}) -> String:
+	var p: Dictionary = PEOPLE[npc]
+	return "%s\n\n%s\n\n%s\n—— %s" % [generator.persona("opening", npc, memory, "远方的朋友："), generator.choose(p.daily, memory, "今天一切如常。"), generator.persona("closing", npc, memory, "希望你今天过得顺利。"), npc]

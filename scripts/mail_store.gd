@@ -34,7 +34,9 @@ func tick(ai: LetterAI) -> bool:
 	var count := 0
 	while t >= int(data.next_at) and count < MAX_CATCHUP:
 		var npc: String = LetterAI.PEOPLE.keys().pick_random()
-		deliver(npc, ai.daily(npc), "日常来信")
+		var memory: Dictionary = data.memory.get(npc, {"count":0, "interests":{}})
+		deliver(npc, ai.daily(npc, memory), "日常来信")
+		data.memory[npc] = memory
 		data.next_at = int(data.next_at) + INTERVAL
 		count += 1
 		changed = true
