@@ -33,9 +33,12 @@ func tick(ai: LetterAI) -> bool:
 		changed = true
 	var count := 0
 	while t >= int(data.next_at) and count < MAX_CATCHUP:
-		var npc: String = LetterAI.PEOPLE.keys().pick_random()
+		var scheduled_at := int(data.next_at)
+		var npc := ai.brain.select_sender(LetterAI.PEOPLE.keys(), data.memory, scheduled_at, randf())
 		var memory: Dictionary = data.memory.get(npc, {"count":0, "interests":{}})
-		deliver(npc, ai.daily(npc, memory), "日常来信")
+		var motive := ai.brain.motive(npc, memory, scheduled_at)
+		deliver(npc, ai.daily(npc, memory, motive), "日常来信")
+		ai.brain.mark_daily(npc, memory, scheduled_at)
 		data.memory[npc] = memory
 		data.next_at = int(data.next_at) + INTERVAL
 		count += 1
@@ -57,6 +60,7 @@ func send(npc: String, text: String, ai: LetterAI) -> Dictionary:
 	var memory: Dictionary = data.memory.get(npc, {"count":0, "interests":{}})
 	var analysis := ai.analyze_with_context(text, memory, now())
 	var body := ai.reply(npc, analysis, memory)
+	ai.brain.receive(npc, memory, analysis, now())
 	memory.count = int(memory.count) + 1
 	for topic in analysis.topics:
 		memory.interests[topic] = int(memory.interests.get(topic, 0)) + 1

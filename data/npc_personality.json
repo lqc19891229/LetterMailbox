@@ -1,0 +1,20 @@
+{
+  "威廉": {
+    "sociability": 35,
+    "empathy": 85,
+    "curiosity": 40,
+    "baseline_mood": 65
+  },
+  "艾琳": {
+    "sociability": 85,
+    "empathy": 60,
+    "curiosity": 90,
+    "baseline_mood": 80
+  },
+  "莉莉丝": {
+    "sociability": 55,
+    "empathy": 90,
+    "curiosity": 60,
+    "baseline_mood": 70
+  }
+}
