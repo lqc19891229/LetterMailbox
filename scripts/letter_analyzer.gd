@@ -2,6 +2,8 @@ class_name LetterAnalyzer
 extends RefCounted
 
 var lexicon: Dictionary = {}
+const Semantics = preload("res://scripts/letter_semantics.gd")
+var semantics := Semantics.new()
 
 func _init() -> void:
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/language.json"))
@@ -62,7 +64,24 @@ func analyze(text: String) -> Dictionary:
 					for verb in lexicon.get("preferences", {}).get(polarity, []):
 						if clause.strip_edges().begins_with("我" + verb + word):
 							preferences[topic] = 1 if polarity == "like" else -1
+	# Statistical fallback only for empty categories. Do not infer
+	# preferences or fill emotion/intent on explicitly negated text.
+	var inferred: Dictionary = {}
+	var has_negation := false
+	for word in lexicon.get("negations", []):
+		if text.contains(word):
+			has_negation = true
+			break
+	for category in ["topics", "emotions", "intents"]:
+		var tags: Array[String] = topics if category == "topics" else (emotions if category == "emotions" else intents)
+		if not tags.is_empty() or (has_negation and category != "topics"):
+			continue
+		var match_result := semantics.classify(text, category)
+		if not match_result.is_empty() and lexicon.get(category, {}).has(match_result.label):
+			tags.append(str(match_result.label))
+			inferred[category] = match_result
 	return {"topics": topics, "emotions": emotions, "intents": intents,
+		"semantic_matches": inferred,
 		"emotion": emotions[0] if not emotions.is_empty() else "平静",
 		"intent": intents[0] if not intents.is_empty() else "分享",
 		"preferences": preferences}
