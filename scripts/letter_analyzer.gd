@@ -32,7 +32,30 @@ func _affirmed(text: String, phrase: String) -> bool:
 		start = pos + phrase.length()
 	return false
 
-func analyze(text: String) -> Dictionary:
+func analyze(text: String, mode: String = "hybrid") -> Dictionary:
+	var result := _analyze_clause(text, "rules")
+	if mode == "rules":
+		return result
+	var normalized := text.substr(0, 2000)
+	# Only split at punctuation; keep question marks for explicit rule detection.
+	for mark in ["。", "！", "？", "!", "?", "；", ";", "\n", "，", ","]:
+		normalized = normalized.replace(mark, "|")
+	var clauses := normalized.split("|", false)
+	for clause in clauses:
+		var part := _analyze_clause(clause, mode)
+		for category in ["topics", "emotions", "intents"]:
+			for label in part[category]:
+				if not result[category].has(label):
+					result[category].append(label)
+					if part.semantic_matches.has(category):
+						var matches: Array = result.semantic_matches.get(category, [])
+						matches.append(part.semantic_matches[category])
+						result.semantic_matches[category] = matches
+	result["emotion"] = result.emotions[0] if not result.emotions.is_empty() else "平静"
+	result["intent"] = result.intents[0] if not result.intents.is_empty() else "分享"
+	return result
+
+func _analyze_clause(text: String, mode: String) -> Dictionary:
 	var topics: Array[String] = []
 	var emotions: Array[String] = []
 	var intents: Array[String] = []
@@ -66,6 +89,7 @@ func analyze(text: String) -> Dictionary:
 					for verb in lexicon.get("preferences", {}).get(polarity, []):
 						if clause.strip_edges().begins_with("我" + verb + word):
 							preferences[topic] = 1 if polarity == "like" else -1
+	var explicit_topics := topics.duplicate()
 	# Statistical fallback only for empty categories. Do not infer
 	# preferences or fill emotion/intent on explicitly negated text.
 	var inferred: Dictionary = {}
@@ -76,16 +100,17 @@ func analyze(text: String) -> Dictionary:
 			break
 	for category in ["topics", "emotions", "intents"]:
 		var tags: Array[String] = topics if category == "topics" else (emotions if category == "emotions" else intents)
-		if not tags.is_empty() or (has_negation and category != "topics"):
+		if mode == "rules" or not tags.is_empty() or (has_negation and category != "topics"):
 			continue
 		var match_result := semantics.classify(text, category)
-		if match_result.is_empty():
+		if match_result.is_empty() and mode == "hybrid":
 			match_result = neural.classify(semantics.features(text), category)
 		if not match_result.is_empty() and lexicon.get(category, {}).has(match_result.label):
 			tags.append(str(match_result.label))
 			inferred[category] = match_result
 	return {"topics": topics, "emotions": emotions, "intents": intents,
 		"semantic_matches": inferred,
+		"explicit_topics": explicit_topics,
 		"emotion": emotions[0] if not emotions.is_empty() else "平静",
 		"intent": intents[0] if not intents.is_empty() else "分享",
 		"preferences": preferences}
