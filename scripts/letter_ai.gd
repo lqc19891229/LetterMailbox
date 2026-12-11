@@ -14,6 +14,10 @@ const Context = preload("res://scripts/letter_context.gd")
 var context := Context.new()
 const Generator = preload("res://scripts/letter_generator.gd")
 var generator := Generator.new()
+const Brain = preload("res://scripts/npc_brain.gd")
+var brain := Brain.new()
+const Simulation = preload("res://scripts/npc_simulation.gd")
+var simulation := Simulation.new()
 
 func analyze(text: String) -> Dictionary:
 	return analyzer.analyze(text)
@@ -52,6 +56,9 @@ func reply(npc: String, analysis: Dictionary, memory: Dictionary) -> String:
 	lines.append(generator.persona("closing", npc, memory, "期待你的下一封信。") + "\n—— " + npc)
 	return "\n\n".join(lines)
 
-func daily(npc: String, memory: Dictionary = {}) -> String:
+func daily(npc: String, memory: Dictionary = {}, motive: String = "日常", life: Dictionary = {}) -> String:
 	var p: Dictionary = PEOPLE[npc]
-	return "%s\n\n%s\n\n%s\n—— %s" % [generator.persona("opening", npc, memory, "远方的朋友："), generator.choose(p.daily, memory, "今天一切如常。"), generator.persona("closing", npc, memory, "希望你今天过得顺利。"), npc]
+	var daily_text := str(life.get("event", ""))
+	if daily_text.is_empty():
+		daily_text = generator.choose(p.daily, memory, "今天一切如常。")
+	return "%s\n\n%s\n\n%s\n—— %s" % [generator.persona("opening", npc, memory, "远方的朋友："), daily_text, generator.persona("closing", npc, memory, "希望你今天过得顺利。") if motive == "日常" else ("想起我们的通信，特地写信问候你。" if motive == "问候" else "想把今天的小发现分享给你。"), npc]

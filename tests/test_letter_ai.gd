@@ -54,4 +54,37 @@ func _initialize() -> void:
 	var daily_memory: Dictionary = {}
 	check(ai.daily("威廉", daily_memory) != ai.daily("威廉", daily_memory), "daily letter variety")
 	check(not ai.reply("威廉", ai.analyze("我不喜欢猫。"), {"preferences":{"猫":1}}).contains("记得你之前说过喜欢猫"), "preference correction")
+	var brain_memory: Dictionary = {}
+	var initial := ai.brain.utility("威廉", brain_memory, 1000)
+	ai.brain.receive("威廉", brain_memory, ai.analyze("今天很开心，谢谢你。"), 1000)
+	check(int(brain_memory.brain.affinity) == 2, "affinity increases")
+	check(ai.brain.utility("威廉", brain_memory, 1000) > initial, "communication utility increases")
+	var before_daily := ai.brain.utility("威廉", brain_memory, 1000)
+	ai.brain.mark_daily("威廉", brain_memory, 1000)
+	check(ai.brain.utility("威廉", brain_memory, 1001) < before_daily, "recent sender cooldown")
+	check(ai.brain.utility("威廉", brain_memory, 1120) > ai.brain.utility("威廉", brain_memory, 1001), "cooldown expires")
+	check(int(ai.brain.snapshot("威廉", brain_memory, 1600).mood) == ai.brain.trait_value("威廉", "baseline_mood"), "mood recovers")
+	check(ai.brain.select_sender(["威廉", "艾琳"], {}, 1000, 0.0) == "威廉", "weighted selection lower boundary")
+	check(ai.brain.select_sender(["威廉", "艾琳"], {}, 1000, 1.0) == "艾琳", "weighted selection upper boundary")
+	check(ai.brain.snapshot("艾琳", {}, 1000).affinity == 0, "independent NPC state")
+	check(ai.daily("艾琳", {}, "分享").contains("小发现分享给你"), "motive reaches letter")
+	check(ai.brain.snapshot("威廉", brain_memory, 900).updated_at == 1000, "clock rollback")
+	var sim = ai.simulation
+	check(sim.snapshot("威廉", 0).activity == "休息", "midnight activity")
+	check(sim.snapshot("威廉", 9 * 3600).activity == "维护灯塔", "schedule boundary")
+	check(sim.snapshot("艾琳", 9 * 3600).activity == "旅行", "independent schedule")
+	check(sim.snapshot("威廉", 86400).activity == "休息", "day rollover")
+	var life_memory: Dictionary = {}
+	var life := sim.observe("威廉", life_memory, 9 * 3600)
+	sim.observe("威廉", life_memory, 9 * 3600 + 60)
+	check(life_memory.life.log.size() == 1, "same slot deduplicated")
+	check(ai.daily("威廉", {}, "日常", life).contains(life.event), "activity event reaches letter")
+	for day in range(1, 30):
+		sim.observe("威廉", life_memory, day * 86400)
+	check(life_memory.life.log.size() == 12, "bounded offline log")
+	var last_slot: String = life_memory.life.last_slot
+	sim.observe("威廉", life_memory, 0)
+	check(life_memory.life.last_slot == last_slot, "no rollback of life log")
+	check(sim.select_sender(ai.brain, ["威廉", "艾琳"], {}, 0, 0.0) == "威廉", "simulation weighted selection")
+	check(sim.snapshot("未知", 0).activity == "日常", "unknown NPC fallback")
 	quit(1 if failures else 0)

@@ -123,7 +123,12 @@ func build_ui() -> void:
 	tabs.add_child(album)
 	collection = Label.new()
 	collection.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	album.add_child(collection)
+	var album_scroll := ScrollContainer.new()
+	album_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	album_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	album.add_child(album_scroll)
+	collection.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	album_scroll.add_child(collection)
 	var bottom := HBoxContainer.new()
 	root.add_child(bottom)
 	pin = CheckButton.new()
@@ -162,7 +167,7 @@ func update_status() -> void:
 	if is_instance_valid(widget):
 		widget.set_unread(unread)
 	mailbox.text = "[ 邮箱 · %d 封未读 ]" % unread
-	status.text = "下一封随机来信：%d 秒   ·   在途回信：%d" % [maxi(0, int(store.data.next_at) - store.now()), store.data.pending.size()]
+	status.text = "下一次来信：%d 秒   ·   在途回信：%d" % [maxi(0, int(store.data.next_at) - store.now()), store.data.pending.size()]
 
 func refresh() -> void:
 	inbox.clear()
@@ -181,6 +186,10 @@ func refresh() -> void:
 		var pref_lines: Array[String] = []
 		for topic in preferences:
 			pref_lines.append(("喜欢" if int(preferences[topic]) > 0 else "不喜欢") + str(topic))
+		var brain_state: Dictionary = ai.brain.snapshot(npc, m, store.now())
+		lines.append("熟悉度：%d/100 · 心情：%d/100" % [int(brain_state.affinity), int(brain_state.mood)])
+		var life: Dictionary = ai.simulation.snapshot(npc, store.now())
+		lines.append("当前活动：%s · 精力：%d/100" % [life.activity, int(life.energy)])
 		lines.append("明确偏好：" + ("、".join(pref_lines) if not pref_lines.is_empty() else "暂无"))
 		lines.append("记忆话题：" + ("、".join(interests.keys()) if not interests.is_empty() else "暂无"))
 		lines.append("")
