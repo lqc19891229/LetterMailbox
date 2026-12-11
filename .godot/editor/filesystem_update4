@@ -1,0 +1,5 @@
+res://scripts/main.gd
+res://main.tscn
+res://scripts/desktop_widget.gd
+res://scripts/letter_ai.gd
+res://scripts/mail_store.gd

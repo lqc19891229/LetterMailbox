@@ -1,0 +1,10 @@
+63f7b34db8d8cdea90c76aacccf841ec
+::res://::1796960778
+main.tscn::PackedScene::-1::1796924604::0::1::::<><><>0<>0<><>::res://scripts/main.gd
+README.md::TextFile::-1::1796927718::0::1::::<><><>0<>0<><>::
+::res://data/::1796924604
+::res://scripts/::1796960181
+desktop_widget.gd::GDScript::7774460136892757137::1796927718::0::1::::DesktopMailboxWidget<>Control<><>0<>0<><>::
+letter_ai.gd::GDScript::4098545970823903855::1796924604::0::1::::LetterAI<>RefCounted<><>0<>0<><>::
+mail_store.gd::GDScript::6664529826955625813::1796924604::0::1::::MailStore<>RefCounted<><>0<>0<><>::
+main.gd::GDScript::2350568079778047069::1796927720::0::1::::<>Control<><>0<>0<><>::

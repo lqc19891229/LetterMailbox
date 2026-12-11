@@ -1,0 +1,31 @@
+extends SceneTree
+
+const AI = preload("res://scripts/letter_ai.gd")
+var failures := 0
+
+func check(condition: bool, label: String) -> void:
+	if not condition:
+		failures += 1
+		printerr("FAIL: " + label)
+	else:
+		print("PASS: " + label)
+
+func _initialize() -> void:
+	var ai := AI.new()
+	var a := ai.analyze("我不开心，最近工作很累，想去海边旅行。")
+	check(a.emotions.has("低落") and a.emotions.has("疲惫") and not a.emotions.has("快乐"), "multiple emotions and negation")
+	check(a.topics.has("工作") and a.topics.has("海洋") and a.topics.has("旅行"), "multiple topics")
+	check(a.intents.has("愿望"), "wish")
+	a = ai.analyze("我喜欢猫。")
+	check(a.preferences.get("猫", 0) == 1, "explicit preference")
+	a = ai.analyze("我不喜欢猫。")
+	check(a.preferences.get("猫", 0) == -1, "negative preference")
+	a = ai.analyze("朋友喜欢猫。")
+	check(a.preferences.is_empty(), "third person not saved")
+	a = ai.analyze("今天不累，也不开心。")
+	check(not a.emotions.has("快乐"), "negative happy")
+	a = ai.analyze("你好，谢谢你。你那里怎么样？")
+	check(a.intents.has("询问") and a.intents.has("感谢") and a.intents.has("问候"), "multiple intents")
+	for npc in AI.PEOPLE:
+		check(not ai.reply(npc, a, {}).is_empty(), "reply: " + npc)
+	quit(1 if failures else 0)

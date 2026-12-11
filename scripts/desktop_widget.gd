@@ -58,8 +58,8 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 func _draw() -> void:
-	var s := Vector2(size.x / 180.0, size.y / 176.0)
-	draw_set_transform(Vector2.ZERO, 0.0, s)
+	# Draw in fixed 180 x 176 logical coordinates.
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	draw_rect(Rect2(72, 96, 20, 62), Color("79573e"))
 	draw_rect(Rect2(76, 96, 5, 62), Color("b18559"))
 	draw_circle(Vector2(60, 66), 36, Color("d18a70"))

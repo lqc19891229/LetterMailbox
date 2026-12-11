@@ -8,47 +8,27 @@ const PEOPLE = {
 	"莉莉丝": {"role":"森林园丁", "daily":["今天森林里长出了新的蘑菇。", "我采了薄荷，准备泡茶。", "雨后的小径散发着泥土的香气。"], "topic":{"森林":"森林里的植物各有自己的生长节奏。", "猫":"花园里常有小动物来访。", "工作":"花园的工作有时也很繁琐。", "海洋":"森林深处的小河最终会流向大海。"}}
 }
 
-func analyze(text: String) -> Dictionary:
-	var topics: Array[String] = []
-	for topic in TOPICS:
-		for word in TOPICS[topic]:
-			if text.contains(word):
-				topics.append(topic)
-				break
-	var emotion := "平静"
-	if _has(text, ["不开心", "难过", "伤心", "失落"]):
-		emotion = "低落"
-	elif _has(text, ["很累", "疲惫", "加班", "辛苦"]):
-		emotion = "疲惫"
-	elif _has(text, ["孤独", "寂寞", "没人陪"]):
-		emotion = "孤独"
-	elif _has(text, ["开心", "高兴", "快乐"]):
-		emotion = "快乐"
-	var intent := "分享"
-	if _has(text, ["?", "？", "为什么", "怎么样", "知道吗"]):
-		intent = "询问"
-	elif _has(text, ["希望", "想去", "想要"]):
-		intent = "愿望"
-	return {"topics":topics, "emotion":emotion, "intent":intent}
+const Analyzer = preload("res://scripts/letter_analyzer.gd")
+var analyzer := Analyzer.new()
 
-func _has(text: String, words: Array) -> bool:
-	for word in words:
-		if text.contains(word):
-			return true
-	return false
+func analyze(text: String) -> Dictionary:
+	return analyzer.analyze(text)
 
 func reply(npc: String, analysis: Dictionary, memory: Dictionary) -> String:
 	var p: Dictionary = PEOPLE[npc]
-	var greetings := {"平静":"很高兴收到你的信。", "低落":"谢谢你愿意和我分享这些。", "疲惫":"听起来最近很辛苦，希望你能休息一下。", "孤独":"谢谢你写信告诉我此刻的感受。", "快乐":"读到你的好消息，我也很高兴。"}
-	var lines: Array[String] = ["远方的朋友：", greetings[analysis.emotion]]
+	var greetings := {"平静":"很高兴收到你的信。", "低落":"谢谢你愿意和我分享这些。", "疲惫":"听起来最近很辛苦，希望你能休息一下。", "孤独":"谢谢你写信告诉我此刻的感受。", "快乐":"读到你的好消息，我也很高兴。", "期待":"希望你期待的事情顺利。", "焦虑":"希望事情能够慢慢理顺。"}
+	var lines: Array[String] = ["远方的朋友：", greetings.get(analysis.emotion, "谢谢你分享最近的生活。")]
+	var responses := 0
 	for topic in analysis.topics:
 		if p.topic.has(topic):
 			lines.append(p.topic[topic])
-			break
-	var interests: Dictionary = memory.get("interests", {})
+			responses += 1
+			if responses >= 2:
+				break
+	var interests: Dictionary = memory.get("preferences", {})
 	for topic in interests:
 		if int(interests[topic]) > 0 and not analysis.topics.has(topic) and p.topic.has(topic):
-			lines.append("记得你之前提到过%s。%s" % [topic, p.topic[topic]])
+			lines.append("记得你之前说过喜欢%s。%s" % [topic, p.topic[topic]])
 			break
 	lines.append(p.daily.pick_random())
 	lines.append("期待你的下一封信。\n—— " + npc)

@@ -58,6 +58,9 @@ func send(npc: String, text: String, ai: LetterAI) -> Dictionary:
 	memory.count = int(memory.count) + 1
 	for topic in analysis.topics:
 		memory.interests[topic] = int(memory.interests.get(topic, 0)) + 1
+	var preferences: Dictionary = memory.get("preferences", {})
+	preferences.merge(analysis.preferences, true)
+	memory["preferences"] = preferences
 	data.memory[npc] = memory
 	data.outbox.push_front({"npc":npc, "body":text, "time":now()})
 	data.pending.append({"npc":npc, "body":body, "due":now()+30})

@@ -177,6 +177,11 @@ func refresh() -> void:
 		lines.append("%s · %s" % [npc, AI.PEOPLE[npc].role])
 		lines.append("邮票：%s  |  通信：%d 次" % ["已获得" if store.data.stamps.has(npc) else "未获得", int(m.get("count", 0))])
 		var interests: Dictionary = m.get("interests", {})
+		var preferences: Dictionary = m.get("preferences", {})
+		var pref_lines: Array[String] = []
+		for topic in preferences:
+			pref_lines.append(("喜欢" if int(preferences[topic]) > 0 else "不喜欢") + str(topic))
+		lines.append("明确偏好：" + ("、".join(pref_lines) if not pref_lines.is_empty() else "暂无"))
 		lines.append("记忆话题：" + ("、".join(interests.keys()) if not interests.is_empty() else "暂无"))
 		lines.append("")
 	collection.text = "\n".join(lines)
@@ -200,15 +205,17 @@ func send_mail() -> void:
 		return
 	var npc: String = sender.get_item_metadata(sender.selected)
 	var result := store.send(npc, text, ai)
-	feedback.text = "已寄出。识别：%s / %s / %s" % [result.emotion, result.intent, "、".join(result.topics)]
+	feedback.text = "已寄出。识别：%s / %s / %s" % [("、".join(result.emotions) if not result.emotions.is_empty() else result.emotion), ("、".join(result.intents) if not result.intents.is_empty() else result.intent), "、".join(result.topics)]
 	editor.clear()
 	refresh()
 
 
 func build_widget() -> void:
 	widget = WIDGET.new()
-	widget.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(widget)
+	widget.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	widget.position = Vector2.ZERO
+	widget.size = Vector2(WIDGET_SIZE)
 	widget.hide()
 	widget.open_requested.connect(func(): set_compact(false))
 	widget.drag_finished.connect(func():
@@ -221,25 +228,30 @@ func build_widget() -> void:
 	desktop_menu.add_item("移回屏幕右下角", 2)
 	desktop_menu.add_item("退出游戏", 3)
 	add_child(desktop_menu)
-	desktop_menu.id_pressed.connect(func(id: int):
-		match id:
-			0: set_compact(false)
-			1:
-				get_window().always_on_top = not get_window().always_on_top
-				pin.set_pressed_no_signal(get_window().always_on_top)
-				save_desktop()
-			2:
-				desktop_position = default_position()
-				get_window().position = desktop_position
-				save_desktop()
-			3:
-				save_desktop()
-				get_tree().quit())
-	widget.gui_input.connect(func(event: InputEvent):
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-			desktop_menu.set_item_checked(1, get_window().always_on_top)
-			desktop_menu.position = DisplayServer.mouse_get_position()
-			desktop_menu.popup())
+	desktop_menu.id_pressed.connect(_on_desktop_menu_pressed)
+	widget.gui_input.connect(_on_widget_gui_input)
+
+func _on_desktop_menu_pressed(id: int) -> void:
+	match id:
+		0:
+			set_compact(false)
+		1:
+			get_window().always_on_top = not get_window().always_on_top
+			pin.set_pressed_no_signal(get_window().always_on_top)
+			save_desktop()
+		2:
+			desktop_position = default_position()
+			get_window().position = desktop_position
+			save_desktop()
+		3:
+			save_desktop()
+			get_tree().quit()
+
+func _on_widget_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		desktop_menu.set_item_checked(1, get_window().always_on_top)
+		desktop_menu.position = DisplayServer.mouse_get_position()
+		desktop_menu.popup()
 
 func default_position() -> Vector2i:
 	var area := DisplayServer.screen_get_usable_rect(get_window().current_screen)
@@ -258,6 +270,7 @@ func set_compact(enabled: bool) -> void:
 		compact = true
 		panel.hide()
 		widget.show()
+		win.mouse_passthrough_polygon = PackedVector2Array()
 		win.min_size = Vector2i.ZERO
 		win.borderless = true
 		win.unresizable = true
@@ -267,8 +280,9 @@ func set_compact(enabled: bool) -> void:
 		if desktop_position == Vector2i(-1, -1):
 			desktop_position = default_position()
 		win.position = clamp_position(desktop_position, WIDGET_SIZE)
-		# Keep all visible pixels and interactive controls inside this outline.
-		win.mouse_passthrough_polygon = PackedVector2Array([Vector2(10, 8), Vector2(179, 8), Vector2(179, 121), Vector2(102, 121), Vector2(102, 169), Vector2(62, 169), Vector2(62, 121), Vector2(10, 121)])
+		# Disable polygon clipping until independent-window behavior is verified.
+		widget.size = Vector2(WIDGET_SIZE)
+		widget.queue_redraw()
 	else:
 		compact = false
 		win.mouse_passthrough_polygon = PackedVector2Array()
