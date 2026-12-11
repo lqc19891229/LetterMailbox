@@ -34,10 +34,11 @@ func tick(ai: LetterAI) -> bool:
 	var count := 0
 	while t >= int(data.next_at) and count < MAX_CATCHUP:
 		var scheduled_at := int(data.next_at)
-		var npc := ai.brain.select_sender(LetterAI.PEOPLE.keys(), data.memory, scheduled_at, randf())
+		var npc := ai.simulation.select_sender(ai.brain, LetterAI.PEOPLE.keys(), data.memory, scheduled_at, randf())
 		var memory: Dictionary = data.memory.get(npc, {"count":0, "interests":{}})
 		var motive := ai.brain.motive(npc, memory, scheduled_at)
-		deliver(npc, ai.daily(npc, memory, motive), "日常来信")
+		var life := ai.simulation.observe(npc, memory, scheduled_at)
+		deliver(npc, ai.daily(npc, memory, motive, life), "日常来信")
 		ai.brain.mark_daily(npc, memory, scheduled_at)
 		data.memory[npc] = memory
 		data.next_at = int(data.next_at) + INTERVAL
@@ -51,6 +52,15 @@ func tick(ai: LetterAI) -> bool:
 		if t >= int(mail.due):
 			deliver(mail.npc, mail.body, "你的回信")
 			data.pending.remove_at(i)
+			changed = true
+	# Observe all correspondents when their current activity changes.
+	for npc in LetterAI.PEOPLE:
+		var memory: Dictionary = data.memory.get(npc, {"count":0, "interests":{}})
+		var life: Dictionary = memory.get("life", {})
+		var current := ai.simulation.snapshot(npc, t)
+		if str(life.get("last_slot", "")) != str(current.slot_id) and t >= int(life.get("last_at", 0)):
+			ai.simulation.observe(npc, memory, t)
+			data.memory[npc] = memory
 			changed = true
 	if changed:
 		save_game()

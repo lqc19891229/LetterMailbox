@@ -69,4 +69,22 @@ func _initialize() -> void:
 	check(ai.brain.snapshot("艾琳", {}, 1000).affinity == 0, "independent NPC state")
 	check(ai.daily("艾琳", {}, "分享").contains("小发现分享给你"), "motive reaches letter")
 	check(ai.brain.snapshot("威廉", brain_memory, 900).updated_at == 1000, "clock rollback")
+	var sim = ai.simulation
+	check(sim.snapshot("威廉", 0).activity == "休息", "midnight activity")
+	check(sim.snapshot("威廉", 9 * 3600).activity == "维护灯塔", "schedule boundary")
+	check(sim.snapshot("艾琳", 9 * 3600).activity == "旅行", "independent schedule")
+	check(sim.snapshot("威廉", 86400).activity == "休息", "day rollover")
+	var life_memory: Dictionary = {}
+	var life := sim.observe("威廉", life_memory, 9 * 3600)
+	sim.observe("威廉", life_memory, 9 * 3600 + 60)
+	check(life_memory.life.log.size() == 1, "same slot deduplicated")
+	check(ai.daily("威廉", {}, "日常", life).contains(life.event), "activity event reaches letter")
+	for day in range(1, 30):
+		sim.observe("威廉", life_memory, day * 86400)
+	check(life_memory.life.log.size() == 12, "bounded offline log")
+	var last_slot: String = life_memory.life.last_slot
+	sim.observe("威廉", life_memory, 0)
+	check(life_memory.life.last_slot == last_slot, "no rollback of life log")
+	check(sim.select_sender(ai.brain, ["威廉", "艾琳"], {}, 0, 0.0) == "威廉", "simulation weighted selection")
+	check(sim.snapshot("未知", 0).activity == "日常", "unknown NPC fallback")
 	quit(1 if failures else 0)
