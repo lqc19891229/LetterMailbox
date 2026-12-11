@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://bi03rr676docw"]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1"]
+[ext_resource type="Script" uid="uid://8qvro4eef0nx" path="res://scripts/main.gd" id="1"]
 
-[node name="Mailbox" type="Control"]
+[node name="Mailbox" type="Control" unique_id=496189235]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
