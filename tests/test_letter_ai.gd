@@ -28,4 +28,30 @@ func _initialize() -> void:
 	check(a.intents.has("询问") and a.intents.has("感谢") and a.intents.has("问候"), "multiple intents")
 	for npc in AI.PEOPLE:
 		check(not ai.reply(npc, a, {}).is_empty(), "reply: " + npc)
+	var memory: Dictionary = {}
+	ai.context.remember(memory, ai.analyze("我养了一只猫。"), 100)
+	a = ai.analyze_with_context("它今天生病了。", memory, 200)
+	check(a.context_topics.has("猫") and a.preferences.is_empty(), "context without preference inference")
+	check(ai.reply("威廉", a, memory).contains("上次提到的猫"), "context reaches reply")
+	check(ai.analyze_with_context("它今天生病了。", {}, 200).context_topics.is_empty(), "no cross-NPC memory")
+	check(ai.analyze_with_context("它今天生病了。", memory, 700000).context_topics.is_empty(), "expired context")
+	check(ai.analyze_with_context("它让我想去旅行。", memory, 200).context_topics.is_empty(), "explicit topic wins")
+	for i in range(10):
+		ai.context.remember(memory, ai.analyze("你好"), 300 + i)
+	check(memory.recent_turns.size() == 5, "bounded memory")
+	var fragments: Dictionary = {}
+	var first := ai.generator.choose(["甲", "乙"], fragments, "")
+	var second := ai.generator.choose(["甲", "乙"], fragments, "")
+	var third := ai.generator.choose(["甲", "乙"], fragments, "")
+	check(first != second and first == third, "fragment rotation and exhaustion")
+	check(ai.generator.choose([], fragments, "备用") == "备用", "empty template fallback")
+	for i in range(30):
+		ai.generator.choose([str(i)], fragments, "")
+	check(fragments.recent_fragments.size() == 16, "fragment history bounded")
+	var other: Dictionary = {}
+	ai.generator.choose(["独立"], other, "")
+	check(not fragments.recent_fragments.has("独立"), "independent fragment history")
+	var daily_memory: Dictionary = {}
+	check(ai.daily("威廉", daily_memory) != ai.daily("威廉", daily_memory), "daily letter variety")
+	check(not ai.reply("威廉", ai.analyze("我不喜欢猫。"), {"preferences":{"猫":1}}).contains("记得你之前说过喜欢猫"), "preference correction")
 	quit(1 if failures else 0)

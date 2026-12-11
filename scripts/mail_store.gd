@@ -34,7 +34,9 @@ func tick(ai: LetterAI) -> bool:
 	var count := 0
 	while t >= int(data.next_at) and count < MAX_CATCHUP:
 		var npc: String = LetterAI.PEOPLE.keys().pick_random()
-		deliver(npc, ai.daily(npc), "日常来信")
+		var memory: Dictionary = data.memory.get(npc, {"count":0, "interests":{}})
+		deliver(npc, ai.daily(npc, memory), "日常来信")
+		data.memory[npc] = memory
 		data.next_at = int(data.next_at) + INTERVAL
 		count += 1
 		changed = true
@@ -52,8 +54,8 @@ func tick(ai: LetterAI) -> bool:
 	return changed
 
 func send(npc: String, text: String, ai: LetterAI) -> Dictionary:
-	var analysis := ai.analyze(text)
 	var memory: Dictionary = data.memory.get(npc, {"count":0, "interests":{}})
+	var analysis := ai.analyze_with_context(text, memory, now())
 	var body := ai.reply(npc, analysis, memory)
 	memory.count = int(memory.count) + 1
 	for topic in analysis.topics:
@@ -61,6 +63,7 @@ func send(npc: String, text: String, ai: LetterAI) -> Dictionary:
 	var preferences: Dictionary = memory.get("preferences", {})
 	preferences.merge(analysis.preferences, true)
 	memory["preferences"] = preferences
+	ai.context.remember(memory, analysis, now())
 	data.memory[npc] = memory
 	data.outbox.push_front({"npc":npc, "body":text, "time":now()})
 	data.pending.append({"npc":npc, "body":body, "due":now()+30})
