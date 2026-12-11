@@ -87,4 +87,18 @@ func _initialize() -> void:
 	check(life_memory.life.last_slot == last_slot, "no rollback of life log")
 	check(sim.select_sender(ai.brain, ["威廉", "艾琳"], {}, 0, 0.0) == "威廉", "simulation weighted selection")
 	check(sim.snapshot("未知", 0).activity == "日常", "unknown NPC fallback")
+	var semantic = ai.analyzer.semantics
+	check(semantic.features("甲乙。丙丁").has("甲乙") and not semantic.features("甲乙。丙丁").has("乙丙"), "ngram punctuation boundary")
+	var vec: Dictionary = semantic.vector(semantic.features("心里七上八下"))
+	check(absf(semantic.cosine(vec, vec) - 1.0) < 0.001, "normalized cosine")
+	check(semantic.classify("心里七上八下", "emotions").get("label", "") == "焦虑", "sample retrieval")
+	check(ai.analyze("心里七上八下").emotions.has("焦虑"), "hybrid fallback integration")
+	check(ai.analyze("我不再心里七上八下").emotions.is_empty(), "negation blocks fallback")
+	check(ai.analyze("今天很开心").emotions.has("快乐"), "explicit rule priority")
+	check(semantic.classify("甲乙丙丁戊己庚辛", "emotions").is_empty(), "out of vocabulary rejection")
+	check(ai.analyze("小家伙喵喵叫").preferences.is_empty(), "no inferred preference")
+	check(semantic.classify("", "topics").is_empty(), "empty input")
+	var custom = AI.new().analyzer.semantics
+	custom.build({"emotions":{"甲":["春风吹过"],"乙":["春风吹过"]}})
+	check(custom.classify("春风吹过", "emotions").is_empty(), "ambiguous match rejection")
 	quit(1 if failures else 0)
